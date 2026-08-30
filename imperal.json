@@ -1,0 +1,2268 @@
+{
+  "manifest_schema_version": 3,
+  "sdk_version": "5.13.1",
+  "app_id": "pipedream-connector",
+  "version": "0.1.0",
+  "name": "Pipedream",
+  "description": "Connect your own Pipedream workspace (REST API v1, OAuth client_credentials) to manage workflows, event sources, subscriptions, and source events -- plus the project-scoped Connect surface (connected accounts, connect tokens, deployed triggers, trigger webhooks) and workspace health reports.",
+  "icon": "icon.svg",
+  "actions_explicit": true,
+  "system": false,
+  "capabilities": [
+    "pipedream:read",
+    "pipedream:write"
+  ],
+  "tools": [
+    {
+      "name": "connect_pipedream",
+      "description": "Connect a Pipedream workspace by saving an OAuth client_id/client_secret (Account Settings > OAuth Clients), after exchanging them for a token and listing workflows to verify. Optional project_id + environment enable the Connect surface.",
+      "action_type": "write",
+      "chain_callable": true,
+      "effects": [
+        "pipedream.connection.created"
+      ],
+      "id_projection": "",
+      "params_schema": {
+        "properties": {
+          "label": {
+            "default": "",
+            "description": "A friendly name for this workspace, e.g. 'Acme Corp'.",
+            "title": "Label",
+            "type": "string"
+          },
+          "client_id": {
+            "description": "OAuth client_id from Pipedream Account Settings > OAuth Clients.",
+            "title": "Client Id",
+            "type": "string"
+          },
+          "client_secret": {
+            "description": "OAuth client_secret from the same OAuth Clients screen.",
+            "title": "Client Secret",
+            "type": "string"
+          },
+          "project_id": {
+            "default": "",
+            "description": "Optional Pipedream project id (proj_...) for the Connect surface.",
+            "title": "Project Id",
+            "type": "string"
+          },
+          "environment": {
+            "default": "development",
+            "description": "Connect environment: 'development' or 'production'.",
+            "title": "Environment",
+            "type": "string"
+          }
+        },
+        "required": [
+          "client_id",
+          "client_secret"
+        ],
+        "title": "ConnectPipedreamParams",
+        "type": "object"
+      },
+      "return_schema": {
+        "properties": {
+          "connected": {
+            "title": "Connected",
+            "type": "boolean"
+          },
+          "connection_id": {
+            "default": "",
+            "title": "Connection Id",
+            "type": "string"
+          },
+          "label": {
+            "default": "",
+            "title": "Label",
+            "type": "string"
+          },
+          "environment": {
+            "default": "development",
+            "title": "Environment",
+            "type": "string"
+          },
+          "project_id": {
+            "default": "",
+            "title": "Project Id",
+            "type": "string"
+          },
+          "workflows_seen": {
+            "default": 0,
+            "title": "Workflows Seen",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "connected"
+        ],
+        "title": "ConnectPipedreamResult",
+        "type": "object"
+      },
+      "event": "pipedream-connector.connection.created",
+      "background": false,
+      "long_running": false,
+      "scopes": [],
+      "owner_chat_tool": "pipedream"
+    },
+    {
+      "name": "list_connections",
+      "description": "List the connected Pipedream workspaces — label, masked client_id, project/environment. Never exposes secrets.",
+      "action_type": "read",
+      "chain_callable": true,
+      "effects": [],
+      "id_projection": "",
+      "params_schema": {
+        "properties": {
+          "connection_id": {
+            "default": "",
+            "description": "Saved connection id; empty uses the most recent connection.",
+            "title": "Connection Id",
+            "type": "string"
+          }
+        },
+        "title": "ConnectionIdParams",
+        "type": "object"
+      },
+      "return_schema": {
+        "$defs": {
+          "ConnectionRecord": {
+            "properties": {
+              "id": {
+                "title": "Id",
+                "type": "string"
+              },
+              "label": {
+                "title": "Label",
+                "type": "string"
+              },
+              "client_id_masked": {
+                "title": "Client Id Masked",
+                "type": "string"
+              },
+              "project_id": {
+                "default": "",
+                "title": "Project Id",
+                "type": "string"
+              },
+              "environment": {
+                "default": "development",
+                "title": "Environment",
+                "type": "string"
+              }
+            },
+            "required": [
+              "id",
+              "label",
+              "client_id_masked"
+            ],
+            "title": "ConnectionRecord",
+            "type": "object"
+          }
+        },
+        "properties": {
+          "connections": {
+            "items": {
+              "$ref": "#/$defs/ConnectionRecord"
+            },
+            "title": "Connections",
+            "type": "array"
+          },
+          "count": {
+            "title": "Count",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "connections",
+          "count"
+        ],
+        "title": "ConnectionList",
+        "type": "object"
+      },
+      "event": "",
+      "background": false,
+      "long_running": false,
+      "scopes": [],
+      "owner_chat_tool": "pipedream"
+    },
+    {
+      "name": "disconnect_pipedream",
+      "description": "Disconnect a Pipedream workspace: deletes the saved client_id/client_secret from Imperal. Nothing in Pipedream itself is changed.",
+      "action_type": "destructive",
+      "chain_callable": true,
+      "effects": [
+        "pipedream.connection.deleted"
+      ],
+      "id_projection": "",
+      "params_schema": {
+        "properties": {
+          "connection_id": {
+            "default": "",
+            "description": "Saved connection id; empty uses the most recent connection.",
+            "title": "Connection Id",
+            "type": "string"
+          }
+        },
+        "title": "ConnectionIdParams",
+        "type": "object"
+      },
+      "return_schema": {
+        "properties": {
+          "ok": {
+            "title": "Ok",
+            "type": "boolean"
+          },
+          "id": {
+            "default": "",
+            "title": "Id",
+            "type": "string"
+          },
+          "detail": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Detail"
+          }
+        },
+        "required": [
+          "ok"
+        ],
+        "title": "GenericResult",
+        "type": "object"
+      },
+      "event": "pipedream-connector.connection.deleted",
+      "background": false,
+      "long_running": false,
+      "scopes": [],
+      "owner_chat_tool": "pipedream"
+    },
+    {
+      "name": "list_workflows",
+      "description": "List workflows in the connected Pipedream workspace, newest first.",
+      "action_type": "read",
+      "chain_callable": true,
+      "effects": [],
+      "id_projection": "",
+      "params_schema": {
+        "properties": {
+          "connection_id": {
+            "default": "",
+            "description": "Saved connection id; empty uses the most recent connection.",
+            "title": "Connection Id",
+            "type": "string"
+          },
+          "limit": {
+            "default": 50,
+            "description": "Max workflows to return (1-200).",
+            "maximum": 200,
+            "minimum": 1,
+            "title": "Limit",
+            "type": "integer"
+          }
+        },
+        "title": "ListWorkflowsParams",
+        "type": "object"
+      },
+      "return_schema": {
+        "$defs": {
+          "WorkflowRecord": {
+            "properties": {
+              "id": {
+                "default": "",
+                "title": "Id",
+                "type": "string"
+              },
+              "name": {
+                "default": "",
+                "title": "Name",
+                "type": "string"
+              },
+              "active": {
+                "anyOf": [
+                  {
+                    "type": "boolean"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "default": null,
+                "title": "Active"
+              },
+              "created_at": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "default": null,
+                "title": "Created At"
+              },
+              "updated_at": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "default": null,
+                "title": "Updated At"
+              },
+              "steps": {
+                "anyOf": [
+                  {
+                    "type": "integer"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "default": null,
+                "title": "Steps"
+              },
+              "trigger": {
+                "anyOf": [
+                  {
+                    "additionalProperties": true,
+                    "type": "object"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "default": null,
+                "title": "Trigger"
+              },
+              "raw": {
+                "anyOf": [
+                  {
+                    "additionalProperties": true,
+                    "type": "object"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "default": null,
+                "title": "Raw"
+              }
+            },
+            "title": "WorkflowRecord",
+            "type": "object"
+          }
+        },
+        "properties": {
+          "workflows": {
+            "items": {
+              "$ref": "#/$defs/WorkflowRecord"
+            },
+            "title": "Workflows",
+            "type": "array"
+          },
+          "count": {
+            "title": "Count",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "workflows",
+          "count"
+        ],
+        "title": "WorkflowList",
+        "type": "object"
+      },
+      "event": "",
+      "background": false,
+      "long_running": false,
+      "scopes": [],
+      "owner_chat_tool": "pipedream"
+    },
+    {
+      "name": "get_workflow",
+      "description": "Read one Pipedream workflow in full by id -- steps, trigger, and settings.",
+      "action_type": "read",
+      "chain_callable": true,
+      "effects": [],
+      "id_projection": "",
+      "params_schema": {
+        "properties": {
+          "connection_id": {
+            "default": "",
+            "description": "Saved connection id; empty uses the most recent connection.",
+            "title": "Connection Id",
+            "type": "string"
+          },
+          "workflow_id": {
+            "description": "Workflow id, e.g. 'p_abc123'.",
+            "title": "Workflow Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "workflow_id"
+        ],
+        "title": "WorkflowIdParams",
+        "type": "object"
+      },
+      "return_schema": {
+        "properties": {
+          "id": {
+            "default": "",
+            "title": "Id",
+            "type": "string"
+          },
+          "name": {
+            "default": "",
+            "title": "Name",
+            "type": "string"
+          },
+          "active": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Active"
+          },
+          "created_at": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Created At"
+          },
+          "updated_at": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Updated At"
+          },
+          "steps": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Steps"
+          },
+          "trigger": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Trigger"
+          },
+          "raw": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Raw"
+          }
+        },
+        "title": "WorkflowRecord",
+        "type": "object"
+      },
+      "event": "",
+      "background": false,
+      "long_running": false,
+      "scopes": [],
+      "owner_chat_tool": "pipedream"
+    },
+    {
+      "name": "create_workflow",
+      "description": "Create a new Pipedream workflow with a trigger (http/schedule/email/rss). Returns the new workflow id and, for http triggers, the generated endpoint URL.",
+      "action_type": "write",
+      "chain_callable": true,
+      "effects": [
+        "pipedream.workflow.created"
+      ],
+      "id_projection": "",
+      "params_schema": {
+        "properties": {
+          "connection_id": {
+            "default": "",
+            "description": "Saved connection id; empty uses the most recent connection.",
+            "title": "Connection Id",
+            "type": "string"
+          },
+          "name": {
+            "description": "Workflow name shown in the Pipedream UI.",
+            "title": "Name",
+            "type": "string"
+          },
+          "trigger_type": {
+            "default": "http",
+            "description": "Trigger kind: 'http', 'schedule', 'email', or 'rss'.",
+            "title": "Trigger Type",
+            "type": "string"
+          },
+          "schedule": {
+            "default": "",
+            "description": "Cron expression, required when trigger_type='schedule' (e.g. '0 9 * * *').",
+            "title": "Schedule",
+            "type": "string"
+          }
+        },
+        "required": [
+          "name"
+        ],
+        "title": "CreateWorkflowParams",
+        "type": "object"
+      },
+      "return_schema": {
+        "properties": {
+          "id": {
+            "default": "",
+            "title": "Id",
+            "type": "string"
+          },
+          "name": {
+            "default": "",
+            "title": "Name",
+            "type": "string"
+          },
+          "active": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Active"
+          },
+          "created_at": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Created At"
+          },
+          "updated_at": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Updated At"
+          },
+          "steps": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Steps"
+          },
+          "trigger": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Trigger"
+          },
+          "raw": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Raw"
+          }
+        },
+        "title": "WorkflowRecord",
+        "type": "object"
+      },
+      "event": "pipedream-connector.workflow.created",
+      "background": false,
+      "long_running": false,
+      "scopes": [],
+      "owner_chat_tool": "pipedream"
+    },
+    {
+      "name": "update_workflow",
+      "description": "Rename a Pipedream workflow or toggle its active state. Only given fields change.",
+      "action_type": "write",
+      "chain_callable": true,
+      "effects": [
+        "pipedream.workflow.updated"
+      ],
+      "id_projection": "",
+      "params_schema": {
+        "properties": {
+          "connection_id": {
+            "default": "",
+            "description": "Saved connection id; empty uses the most recent connection.",
+            "title": "Connection Id",
+            "type": "string"
+          },
+          "workflow_id": {
+            "description": "Workflow id, e.g. 'p_abc123'.",
+            "title": "Workflow Id",
+            "type": "string"
+          },
+          "name": {
+            "default": "",
+            "description": "New workflow name; only given fields change.",
+            "title": "Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "workflow_id"
+        ],
+        "title": "UpdateWorkflowParams",
+        "type": "object"
+      },
+      "return_schema": {
+        "properties": {
+          "id": {
+            "default": "",
+            "title": "Id",
+            "type": "string"
+          },
+          "name": {
+            "default": "",
+            "title": "Name",
+            "type": "string"
+          },
+          "active": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Active"
+          },
+          "created_at": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Created At"
+          },
+          "updated_at": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Updated At"
+          },
+          "steps": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Steps"
+          },
+          "trigger": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Trigger"
+          },
+          "raw": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Raw"
+          }
+        },
+        "title": "WorkflowRecord",
+        "type": "object"
+      },
+      "event": "pipedream-connector.workflow.updated",
+      "background": false,
+      "long_running": false,
+      "scopes": [],
+      "owner_chat_tool": "pipedream"
+    },
+    {
+      "name": "delete_workflow",
+      "description": "Permanently delete a Pipedream workflow by id. Cannot be undone -- its run history in Pipedream is kept by Pipedream but the workflow stops and is removed.",
+      "action_type": "destructive",
+      "chain_callable": true,
+      "effects": [
+        "pipedream.workflow.deleted"
+      ],
+      "id_projection": "",
+      "params_schema": {
+        "properties": {
+          "connection_id": {
+            "default": "",
+            "description": "Saved connection id; empty uses the most recent connection.",
+            "title": "Connection Id",
+            "type": "string"
+          },
+          "workflow_id": {
+            "description": "Workflow id, e.g. 'p_abc123'.",
+            "title": "Workflow Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "workflow_id"
+        ],
+        "title": "WorkflowIdParams",
+        "type": "object"
+      },
+      "return_schema": {
+        "properties": {
+          "deleted": {
+            "title": "Deleted",
+            "type": "boolean"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "deleted",
+          "id"
+        ],
+        "title": "DeleteResult",
+        "type": "object"
+      },
+      "event": "pipedream-connector.workflow.deleted",
+      "background": false,
+      "long_running": false,
+      "scopes": [],
+      "owner_chat_tool": "pipedream"
+    },
+    {
+      "name": "list_subscriptions",
+      "description": "List subscriptions (source->listener event wiring) in the connected Pipedream workspace, optionally filtered to one emitter (source/workflow) or listener.",
+      "action_type": "read",
+      "chain_callable": true,
+      "effects": [],
+      "id_projection": "",
+      "params_schema": {
+        "properties": {
+          "connection_id": {
+            "default": "",
+            "description": "Saved connection id; empty uses the most recent connection.",
+            "title": "Connection Id",
+            "type": "string"
+          },
+          "emitter_id": {
+            "default": "",
+            "description": "Optional: only subscriptions where this source/workflow emits events.",
+            "title": "Emitter Id",
+            "type": "string"
+          },
+          "listener_id": {
+            "default": "",
+            "description": "Optional: only subscriptions delivered to this listener id.",
+            "title": "Listener Id",
+            "type": "string"
+          }
+        },
+        "title": "ListSubscriptionsParams",
+        "type": "object"
+      },
+      "return_schema": {
+        "$defs": {
+          "SubscriptionRecord": {
+            "properties": {
+              "id": {
+                "default": "",
+                "title": "Id",
+                "type": "string"
+              },
+              "emitter_id": {
+                "default": "",
+                "title": "Emitter Id",
+                "type": "string"
+              },
+              "listener_id": {
+                "default": "",
+                "title": "Listener Id",
+                "type": "string"
+              },
+              "raw": {
+                "anyOf": [
+                  {
+                    "additionalProperties": true,
+                    "type": "object"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "default": null,
+                "title": "Raw"
+              }
+            },
+            "title": "SubscriptionRecord",
+            "type": "object"
+          }
+        },
+        "properties": {
+          "subscriptions": {
+            "items": {
+              "$ref": "#/$defs/SubscriptionRecord"
+            },
+            "title": "Subscriptions",
+            "type": "array"
+          },
+          "count": {
+            "title": "Count",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "subscriptions",
+          "count"
+        ],
+        "title": "SubscriptionList",
+        "type": "object"
+      },
+      "event": "",
+      "background": false,
+      "long_running": false,
+      "scopes": [],
+      "owner_chat_tool": "pipedream"
+    },
+    {
+      "name": "create_subscription",
+      "description": "Wire an event source's events to a listener (a workflow id or an HTTPS webhook URL). The emitter starts pushing events to the listener immediately.",
+      "action_type": "write",
+      "chain_callable": true,
+      "effects": [
+        "pipedream.subscription.created"
+      ],
+      "id_projection": "",
+      "params_schema": {
+        "properties": {
+          "connection_id": {
+            "default": "",
+            "description": "Saved connection id; empty uses the most recent connection.",
+            "title": "Connection Id",
+            "type": "string"
+          },
+          "emitter_id": {
+            "description": "Source (or workflow) id whose events feed this subscription.",
+            "title": "Emitter Id",
+            "type": "string"
+          },
+          "listener_id": {
+            "default": "",
+            "description": "Workflow id to receive events; leave empty when using webhook_url.",
+            "title": "Listener Id",
+            "type": "string"
+          },
+          "webhook_url": {
+            "default": "",
+            "description": "HTTPS URL to receive events instead of a workflow; leave empty when using listener_id.",
+            "title": "Webhook Url",
+            "type": "string"
+          }
+        },
+        "required": [
+          "emitter_id"
+        ],
+        "title": "CreateSubscriptionParams",
+        "type": "object"
+      },
+      "return_schema": {
+        "properties": {
+          "id": {
+            "default": "",
+            "title": "Id",
+            "type": "string"
+          },
+          "emitter_id": {
+            "default": "",
+            "title": "Emitter Id",
+            "type": "string"
+          },
+          "listener_id": {
+            "default": "",
+            "title": "Listener Id",
+            "type": "string"
+          },
+          "raw": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Raw"
+          }
+        },
+        "title": "SubscriptionRecord",
+        "type": "object"
+      },
+      "event": "pipedream-connector.subscription.created",
+      "background": false,
+      "long_running": false,
+      "scopes": [],
+      "owner_chat_tool": "pipedream"
+    },
+    {
+      "name": "delete_subscription",
+      "description": "Permanently delete a subscription by id -- the emitter stops pushing events to that listener. The source and listener themselves are not touched.",
+      "action_type": "destructive",
+      "chain_callable": true,
+      "effects": [
+        "pipedream.subscription.deleted"
+      ],
+      "id_projection": "",
+      "params_schema": {
+        "properties": {
+          "connection_id": {
+            "default": "",
+            "description": "Saved connection id; empty uses the most recent connection.",
+            "title": "Connection Id",
+            "type": "string"
+          },
+          "subscription_id": {
+            "description": "Subscription id.",
+            "title": "Subscription Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "subscription_id"
+        ],
+        "title": "SubscriptionIdParams",
+        "type": "object"
+      },
+      "return_schema": {
+        "properties": {
+          "deleted": {
+            "title": "Deleted",
+            "type": "boolean"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "deleted",
+          "id"
+        ],
+        "title": "DeleteResult",
+        "type": "object"
+      },
+      "event": "pipedream-connector.subscription.deleted",
+      "background": false,
+      "long_running": false,
+      "scopes": [],
+      "owner_chat_tool": "pipedream"
+    },
+    {
+      "name": "list_sources",
+      "description": "List event sources in the connected Pipedream workspace -- their component, active state, and webhook endpoint if any.",
+      "action_type": "read",
+      "chain_callable": true,
+      "effects": [],
+      "id_projection": "",
+      "params_schema": {
+        "properties": {
+          "connection_id": {
+            "default": "",
+            "description": "Saved connection id; empty uses the most recent connection.",
+            "title": "Connection Id",
+            "type": "string"
+          },
+          "limit": {
+            "default": 50,
+            "description": "Max sources to return (1-200).",
+            "maximum": 200,
+            "minimum": 1,
+            "title": "Limit",
+            "type": "integer"
+          }
+        },
+        "title": "ListSourcesParams",
+        "type": "object"
+      },
+      "return_schema": {
+        "$defs": {
+          "SourceRecord": {
+            "properties": {
+              "id": {
+                "default": "",
+                "title": "Id",
+                "type": "string"
+              },
+              "name": {
+                "default": "",
+                "title": "Name",
+                "type": "string"
+              },
+              "component": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "default": null,
+                "title": "Component"
+              },
+              "active": {
+                "anyOf": [
+                  {
+                    "type": "boolean"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "default": null,
+                "title": "Active"
+              },
+              "created_at": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "default": null,
+                "title": "Created At"
+              },
+              "raw": {
+                "anyOf": [
+                  {
+                    "additionalProperties": true,
+                    "type": "object"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "default": null,
+                "title": "Raw"
+              }
+            },
+            "title": "SourceRecord",
+            "type": "object"
+          }
+        },
+        "properties": {
+          "sources": {
+            "items": {
+              "$ref": "#/$defs/SourceRecord"
+            },
+            "title": "Sources",
+            "type": "array"
+          },
+          "count": {
+            "title": "Count",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "sources",
+          "count"
+        ],
+        "title": "SourceList",
+        "type": "object"
+      },
+      "event": "",
+      "background": false,
+      "long_running": false,
+      "scopes": [],
+      "owner_chat_tool": "pipedream"
+    },
+    {
+      "name": "get_source",
+      "description": "Read one Pipedream event source in full by id -- component, config, and its webhook/schedule endpoint.",
+      "action_type": "read",
+      "chain_callable": true,
+      "effects": [],
+      "id_projection": "",
+      "params_schema": {
+        "properties": {
+          "connection_id": {
+            "default": "",
+            "description": "Saved connection id; empty uses the most recent connection.",
+            "title": "Connection Id",
+            "type": "string"
+          },
+          "source_id": {
+            "description": "Source id, e.g. 'dc_abc123'.",
+            "title": "Source Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "source_id"
+        ],
+        "title": "SourceIdParams",
+        "type": "object"
+      },
+      "return_schema": {
+        "properties": {
+          "id": {
+            "default": "",
+            "title": "Id",
+            "type": "string"
+          },
+          "name": {
+            "default": "",
+            "title": "Name",
+            "type": "string"
+          },
+          "component": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Component"
+          },
+          "active": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Active"
+          },
+          "created_at": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Created At"
+          },
+          "raw": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Raw"
+          }
+        },
+        "title": "SourceRecord",
+        "type": "object"
+      },
+      "event": "",
+      "background": false,
+      "long_running": false,
+      "scopes": [],
+      "owner_chat_tool": "pipedream"
+    },
+    {
+      "name": "create_source",
+      "description": "Create a new Pipedream event source from a component key (e.g. 'http-new-requests', 'timer-interval') with optional component config.",
+      "action_type": "write",
+      "chain_callable": true,
+      "effects": [
+        "pipedream.source.created"
+      ],
+      "id_projection": "",
+      "params_schema": {
+        "properties": {
+          "connection_id": {
+            "default": "",
+            "description": "Saved connection id; empty uses the most recent connection.",
+            "title": "Connection Id",
+            "type": "string"
+          },
+          "name": {
+            "description": "Source name shown in the Pipedream UI.",
+            "title": "Name",
+            "type": "string"
+          },
+          "component_id": {
+            "description": "Component id of the source, e.g. 'http-new-requests' or an app component id.",
+            "title": "Component Id",
+            "type": "string"
+          },
+          "configured_props_json": {
+            "default": "{}",
+            "description": "JSON object of configured props for the component (as a string).",
+            "title": "Configured Props Json",
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "component_id"
+        ],
+        "title": "CreateSourceParams",
+        "type": "object"
+      },
+      "return_schema": {
+        "properties": {
+          "id": {
+            "default": "",
+            "title": "Id",
+            "type": "string"
+          },
+          "name": {
+            "default": "",
+            "title": "Name",
+            "type": "string"
+          },
+          "component": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Component"
+          },
+          "active": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Active"
+          },
+          "created_at": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Created At"
+          },
+          "raw": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Raw"
+          }
+        },
+        "title": "SourceRecord",
+        "type": "object"
+      },
+      "event": "pipedream-connector.source.created",
+      "background": false,
+      "long_running": false,
+      "scopes": [],
+      "owner_chat_tool": "pipedream"
+    },
+    {
+      "name": "update_source",
+      "description": "Update a Pipedream event source's name. Only given fields change.",
+      "action_type": "write",
+      "chain_callable": true,
+      "effects": [
+        "pipedream.source.updated"
+      ],
+      "id_projection": "",
+      "params_schema": {
+        "properties": {
+          "connection_id": {
+            "default": "",
+            "description": "Saved connection id; empty uses the most recent connection.",
+            "title": "Connection Id",
+            "type": "string"
+          },
+          "source_id": {
+            "description": "Source id, e.g. 'dc_abc123'.",
+            "title": "Source Id",
+            "type": "string"
+          },
+          "name": {
+            "default": "",
+            "description": "New source name; only given fields change.",
+            "title": "Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "source_id"
+        ],
+        "title": "UpdateSourceParams",
+        "type": "object"
+      },
+      "return_schema": {
+        "properties": {
+          "id": {
+            "default": "",
+            "title": "Id",
+            "type": "string"
+          },
+          "name": {
+            "default": "",
+            "title": "Name",
+            "type": "string"
+          },
+          "component": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Component"
+          },
+          "active": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Active"
+          },
+          "created_at": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Created At"
+          },
+          "raw": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Raw"
+          }
+        },
+        "title": "SourceRecord",
+        "type": "object"
+      },
+      "event": "pipedream-connector.source.updated",
+      "background": false,
+      "long_running": false,
+      "scopes": [],
+      "owner_chat_tool": "pipedream"
+    },
+    {
+      "name": "delete_source",
+      "description": "Permanently delete a Pipedream event source by id -- it stops emitting and its subscriptions die with it. Cannot be undone.",
+      "action_type": "destructive",
+      "chain_callable": true,
+      "effects": [
+        "pipedream.source.deleted"
+      ],
+      "id_projection": "",
+      "params_schema": {
+        "properties": {
+          "connection_id": {
+            "default": "",
+            "description": "Saved connection id; empty uses the most recent connection.",
+            "title": "Connection Id",
+            "type": "string"
+          },
+          "source_id": {
+            "description": "Source id, e.g. 'dc_abc123'.",
+            "title": "Source Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "source_id"
+        ],
+        "title": "SourceIdParams",
+        "type": "object"
+      },
+      "return_schema": {
+        "properties": {
+          "deleted": {
+            "title": "Deleted",
+            "type": "boolean"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "deleted",
+          "id"
+        ],
+        "title": "DeleteResult",
+        "type": "object"
+      },
+      "event": "pipedream-connector.source.deleted",
+      "background": false,
+      "long_running": false,
+      "scopes": [],
+      "owner_chat_tool": "pipedream"
+    },
+    {
+      "name": "list_source_events",
+      "description": "List events emitted by one Pipedream event source, most recent first, optionally since an ISO 8601 timestamp.",
+      "action_type": "read",
+      "chain_callable": true,
+      "effects": [],
+      "id_projection": "",
+      "params_schema": {
+        "properties": {
+          "connection_id": {
+            "default": "",
+            "description": "Saved connection id; empty uses the most recent connection.",
+            "title": "Connection Id",
+            "type": "string"
+          },
+          "source_id": {
+            "description": "Source id, e.g. 'dc_abc123'.",
+            "title": "Source Id",
+            "type": "string"
+          },
+          "limit": {
+            "default": 25,
+            "description": "Max events to return (1-100).",
+            "maximum": 100,
+            "minimum": 1,
+            "title": "Limit",
+            "type": "integer"
+          },
+          "since": {
+            "default": "",
+            "description": "Optional ISO 8601 start, e.g. '2026-08-01T00:00:00Z'.",
+            "title": "Since",
+            "type": "string"
+          }
+        },
+        "required": [
+          "source_id"
+        ],
+        "title": "ListSourceEventsParams",
+        "type": "object"
+      },
+      "return_schema": {
+        "$defs": {
+          "EventRecord": {
+            "properties": {
+              "id": {
+                "default": "",
+                "title": "Id",
+                "type": "string"
+              },
+              "emitted_at": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "default": null,
+                "title": "Emitted At"
+              },
+              "raw": {
+                "anyOf": [
+                  {
+                    "additionalProperties": true,
+                    "type": "object"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "default": null,
+                "title": "Raw"
+              }
+            },
+            "title": "EventRecord",
+            "type": "object"
+          }
+        },
+        "properties": {
+          "events": {
+            "items": {
+              "$ref": "#/$defs/EventRecord"
+            },
+            "title": "Events",
+            "type": "array"
+          },
+          "count": {
+            "title": "Count",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "events",
+          "count"
+        ],
+        "title": "EventList",
+        "type": "object"
+      },
+      "event": "",
+      "background": false,
+      "long_running": false,
+      "scopes": [],
+      "owner_chat_tool": "pipedream"
+    },
+    {
+      "name": "list_connected_accounts",
+      "description": "List Pipedream Connect connected accounts in a project -- your end users' linked app accounts (GitHub, Slack, ...), with health status. Filterable by external user or app slug.",
+      "action_type": "read",
+      "chain_callable": true,
+      "effects": [],
+      "id_projection": "",
+      "params_schema": {
+        "properties": {
+          "connection_id": {
+            "default": "",
+            "description": "Saved connection id; empty uses the most recent connection.",
+            "title": "Connection Id",
+            "type": "string"
+          },
+          "project_id": {
+            "default": "",
+            "description": "Override the saved project id (proj_...).",
+            "title": "Project Id",
+            "type": "string"
+          },
+          "external_user_id": {
+            "default": "",
+            "description": "Optional: only accounts of this external user id.",
+            "title": "External User Id",
+            "type": "string"
+          },
+          "app": {
+            "default": "",
+            "description": "Optional: filter by app slug, e.g. 'github'.",
+            "title": "App",
+            "type": "string"
+          },
+          "limit": {
+            "default": 50,
+            "description": "Max accounts to return (1-200).",
+            "maximum": 200,
+            "minimum": 1,
+            "title": "Limit",
+            "type": "integer"
+          }
+        },
+        "title": "ListConnectedAccountsParams",
+        "type": "object"
+      },
+      "return_schema": {
+        "$defs": {
+          "ConnectedAccountRecord": {
+            "properties": {
+              "id": {
+                "default": "",
+                "title": "Id",
+                "type": "string"
+              },
+              "app": {
+                "default": "",
+                "title": "App",
+                "type": "string"
+              },
+              "external_user_id": {
+                "default": "",
+                "title": "External User Id",
+                "type": "string"
+              },
+              "healthy": {
+                "anyOf": [
+                  {
+                    "type": "boolean"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "default": null,
+                "title": "Healthy"
+              },
+              "dead": {
+                "anyOf": [
+                  {
+                    "type": "boolean"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "default": null,
+                "title": "Dead"
+              },
+              "created_at": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "default": null,
+                "title": "Created At"
+              },
+              "raw": {
+                "anyOf": [
+                  {
+                    "additionalProperties": true,
+                    "type": "object"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "default": null,
+                "title": "Raw"
+              }
+            },
+            "title": "ConnectedAccountRecord",
+            "type": "object"
+          }
+        },
+        "properties": {
+          "accounts": {
+            "items": {
+              "$ref": "#/$defs/ConnectedAccountRecord"
+            },
+            "title": "Accounts",
+            "type": "array"
+          },
+          "count": {
+            "title": "Count",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "accounts",
+          "count"
+        ],
+        "title": "ConnectedAccountList",
+        "type": "object"
+      },
+      "event": "",
+      "background": false,
+      "long_running": false,
+      "scopes": [],
+      "owner_chat_tool": "pipedream"
+    },
+    {
+      "name": "get_connected_account",
+      "description": "Read one Pipedream Connect connected account in full by id -- which app, which external user, credential health (never the credentials themselves).",
+      "action_type": "read",
+      "chain_callable": true,
+      "effects": [],
+      "id_projection": "",
+      "params_schema": {
+        "properties": {
+          "connection_id": {
+            "default": "",
+            "description": "Saved connection id; empty uses the most recent connection.",
+            "title": "Connection Id",
+            "type": "string"
+          },
+          "account_id": {
+            "description": "Connected account id, e.g. 'apn_abc123'.",
+            "title": "Account Id",
+            "type": "string"
+          },
+          "project_id": {
+            "default": "",
+            "description": "Override the saved project id (proj_...).",
+            "title": "Project Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "account_id"
+        ],
+        "title": "ConnectedAccountIdParams",
+        "type": "object"
+      },
+      "return_schema": {
+        "properties": {
+          "id": {
+            "default": "",
+            "title": "Id",
+            "type": "string"
+          },
+          "app": {
+            "default": "",
+            "title": "App",
+            "type": "string"
+          },
+          "external_user_id": {
+            "default": "",
+            "title": "External User Id",
+            "type": "string"
+          },
+          "healthy": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Healthy"
+          },
+          "dead": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Dead"
+          },
+          "created_at": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Created At"
+          },
+          "raw": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Raw"
+          }
+        },
+        "title": "ConnectedAccountRecord",
+        "type": "object"
+      },
+      "event": "",
+      "background": false,
+      "long_running": false,
+      "scopes": [],
+      "owner_chat_tool": "pipedream"
+    },
+    {
+      "name": "delete_connected_account",
+      "description": "Permanently delete a Pipedream Connect connected account -- revokes that end-user link; anything using it stops working. Cannot be undone.",
+      "action_type": "destructive",
+      "chain_callable": true,
+      "effects": [
+        "pipedream.connected_account.deleted"
+      ],
+      "id_projection": "",
+      "params_schema": {
+        "properties": {
+          "connection_id": {
+            "default": "",
+            "description": "Saved connection id; empty uses the most recent connection.",
+            "title": "Connection Id",
+            "type": "string"
+          },
+          "account_id": {
+            "description": "Connected account id, e.g. 'apn_abc123'.",
+            "title": "Account Id",
+            "type": "string"
+          },
+          "project_id": {
+            "default": "",
+            "description": "Override the saved project id (proj_...).",
+            "title": "Project Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "account_id"
+        ],
+        "title": "ConnectedAccountIdParams",
+        "type": "object"
+      },
+      "return_schema": {
+        "properties": {
+          "ok": {
+            "title": "Ok",
+            "type": "boolean"
+          },
+          "id": {
+            "default": "",
+            "title": "Id",
+            "type": "string"
+          },
+          "detail": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Detail"
+          }
+        },
+        "required": [
+          "ok"
+        ],
+        "title": "GenericResult",
+        "type": "object"
+      },
+      "event": "pipedream-connector.connected_account.deleted",
+      "background": false,
+      "long_running": false,
+      "scopes": [],
+      "owner_chat_tool": "pipedream"
+    },
+    {
+      "name": "create_connect_token",
+      "description": "Mint a short-lived, single-use Pipedream Connect token scoped to one of your end users (external_user_id) -- hand it to your frontend so that user can run the account-connection flow.",
+      "action_type": "write",
+      "chain_callable": true,
+      "effects": [
+        "pipedream.connect_token.created"
+      ],
+      "id_projection": "",
+      "params_schema": {
+        "properties": {
+          "connection_id": {
+            "default": "",
+            "description": "Saved connection id; empty uses the most recent connection.",
+            "title": "Connection Id",
+            "type": "string"
+          },
+          "external_user_id": {
+            "description": "Your end-user id the Connect token is scoped to.",
+            "title": "External User Id",
+            "type": "string"
+          },
+          "project_id": {
+            "default": "",
+            "description": "Override the saved project id (proj_...).",
+            "title": "Project Id",
+            "type": "string"
+          },
+          "webhook_uri": {
+            "default": "",
+            "description": "Optional HTTPS webhook for connection-lifecycle events.",
+            "title": "Webhook Uri",
+            "type": "string"
+          }
+        },
+        "required": [
+          "external_user_id"
+        ],
+        "title": "CreateConnectTokenParams",
+        "type": "object"
+      },
+      "return_schema": {
+        "properties": {
+          "ok": {
+            "title": "Ok",
+            "type": "boolean"
+          },
+          "id": {
+            "default": "",
+            "title": "Id",
+            "type": "string"
+          },
+          "detail": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Detail"
+          }
+        },
+        "required": [
+          "ok"
+        ],
+        "title": "GenericResult",
+        "type": "object"
+      },
+      "event": "pipedream-connector.connect_token.created",
+      "background": false,
+      "long_running": false,
+      "scopes": [],
+      "owner_chat_tool": "pipedream"
+    },
+    {
+      "name": "get_workspace_overview",
+      "description": "Value-add report: one-glance Pipedream workspace health snapshot -- workflow/source/subscription counts, and (if a project id is saved) Connect connected-account counts with how many are unhealthy.",
+      "action_type": "read",
+      "chain_callable": true,
+      "effects": [],
+      "id_projection": "",
+      "params_schema": {
+        "properties": {
+          "connection_id": {
+            "default": "",
+            "description": "Saved connection id; empty uses the most recent connection.",
+            "title": "Connection Id",
+            "type": "string"
+          }
+        },
+        "title": "ConnectionIdParams",
+        "type": "object"
+      },
+      "return_schema": {
+        "properties": {
+          "connection_id": {
+            "title": "Connection Id",
+            "type": "string"
+          },
+          "label": {
+            "title": "Label",
+            "type": "string"
+          },
+          "workflow_count": {
+            "title": "Workflow Count",
+            "type": "integer"
+          },
+          "source_count": {
+            "title": "Source Count",
+            "type": "integer"
+          },
+          "subscription_count": {
+            "title": "Subscription Count",
+            "type": "integer"
+          },
+          "connected_account_count": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Connected Account Count"
+          },
+          "unhealthy_accounts": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Unhealthy Accounts"
+          },
+          "notes": {
+            "default": [],
+            "items": {
+              "type": "string"
+            },
+            "title": "Notes",
+            "type": "array"
+          }
+        },
+        "required": [
+          "connection_id",
+          "label",
+          "workflow_count",
+          "source_count",
+          "subscription_count"
+        ],
+        "title": "OverviewReport",
+        "type": "object"
+      },
+      "event": "",
+      "background": false,
+      "long_running": false,
+      "scopes": [],
+      "owner_chat_tool": "pipedream"
+    },
+    {
+      "name": "get_unhealthy_accounts_report",
+      "description": "Value-add report: scan Connect connected accounts in the project and flag every one whose credentials are dead or unhealthy, so those end users can be asked to re-connect.",
+      "action_type": "read",
+      "chain_callable": true,
+      "effects": [],
+      "id_projection": "",
+      "params_schema": {
+        "properties": {
+          "connection_id": {
+            "default": "",
+            "description": "Saved connection id; empty uses the most recent connection.",
+            "title": "Connection Id",
+            "type": "string"
+          }
+        },
+        "title": "ConnectionIdParams",
+        "type": "object"
+      },
+      "return_schema": {
+        "properties": {
+          "ok": {
+            "title": "Ok",
+            "type": "boolean"
+          },
+          "id": {
+            "default": "",
+            "title": "Id",
+            "type": "string"
+          },
+          "detail": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Detail"
+          }
+        },
+        "required": [
+          "ok"
+        ],
+        "title": "GenericResult",
+        "type": "object"
+      },
+      "event": "",
+      "background": false,
+      "long_running": false,
+      "scopes": [],
+      "owner_chat_tool": "pipedream"
+    }
+  ],
+  "signals": [],
+  "schedules": [],
+  "required_scopes": [],
+  "icon_size_bytes": 871,
+  "lifecycle": {
+    "health_check": {
+      "interval_sec": 60
+    }
+  },
+  "secrets": [
+    {
+      "name": "pipedream_connections",
+      "description": "JSON array of saved Pipedream connections (client_id/client_secret, label, project_id, environment).",
+      "required": false,
+      "write_mode": "extension",
+      "max_bytes": 65536,
+      "scope": "user",
+      "rotation_hint_days": 365
+    }
+  ],
+  "panels": [
+    {
+      "panel_id": "secrets",
+      "slot": "right",
+      "title": "Secrets",
+      "tree": {},
+      "icon": "KeyRound",
+      "refresh": "manual",
+      "center_overlay": false
+    },
+    {
+      "panel_id": "pipedream_connect",
+      "slot": "left",
+      "title": "Pipedream",
+      "tree": {},
+      "icon": "",
+      "refresh": "manual",
+      "center_overlay": false
+    },
+    {
+      "panel_id": "pipedream_settings",
+      "slot": "center",
+      "title": "Pipedream settings",
+      "tree": {},
+      "icon": "",
+      "refresh": "manual",
+      "center_overlay": false
+    },
+    {
+      "panel_id": "pipedream_secrets",
+      "slot": "right",
+      "title": "Pipedream secrets",
+      "tree": {},
+      "icon": "",
+      "refresh": "manual",
+      "center_overlay": false
+    }
+  ]
+}
