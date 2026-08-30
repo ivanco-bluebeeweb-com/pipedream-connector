@@ -33,10 +33,10 @@ async def pipedream_settings(ctx) -> ui.UINode:
         ]))
         children.append(ui.Form(
             action="__tool__disconnect_pipedream",
-            align="stretch",
+            submit_label="Disconnect this workspace",
+            defaults={"connection_id": c.get("id", "")},
             children=[
-                ui.Input(param_name="connection_id", value=c.get("id", ""), hidden=True),
-                ui.Button("Disconnect this workspace", variant="danger", size="sm", full_width=True),
+                ui.Text("This removes the saved credentials from Imperal only.", variant="caption"),
             ],
         ))
     return ui.Stack(direction="v", gap=3, children=children)

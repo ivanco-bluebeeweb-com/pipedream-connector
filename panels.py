@@ -45,7 +45,7 @@ def _help_modal() -> ui.UINode:
 def _connect_form() -> ui.UINode:
     return ui.Form(
         action="__tool__connect_pipedream",
-        align="stretch",
+        submit_label="Connect Pipedream",
         children=[
             ui.Text("Label", variant="label"),
             ui.Input(param_name="label", placeholder="e.g. Acme Corp workspace"),
@@ -57,7 +57,6 @@ def _connect_form() -> ui.UINode:
             ui.Input(param_name="project_id", placeholder="proj_... -- only for the Connect surface"),
             ui.Text("Environment", variant="label"),
             ui.Input(param_name="environment", placeholder="development or production"),
-            ui.Button("Connect Pipedream", variant="primary", full_width=True, submit=True),
         ],
     )
 
