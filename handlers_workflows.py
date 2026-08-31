@@ -45,7 +45,7 @@ async def list_workflows(ctx, params: ListWorkflowsParams) -> ActionResult:
         return ActionResult.error(exc.code, exc.message)
     items = data if isinstance(data, list) else (data.get("data") or data.get("workflows") or [])
     workflows = [_wf(w) for w in items if isinstance(w, dict)]
-    return ActionResult.ok(WorkflowList(workflows=workflows, count=len(workflows)))
+    return ActionResult.success(WorkflowList(workflows=workflows, count=len(workflows)), summary="Workflows listed.")
 
 
 @chat.function(
@@ -64,7 +64,7 @@ async def get_workflow(ctx, params: WorkflowIdParams) -> ActionResult:
     except pc.PipedreamError as exc:
         return ActionResult.error(exc.code, exc.message)
     wf = data.get("data") if isinstance(data, dict) and isinstance(data.get("data"), dict) else data
-    return ActionResult.ok(_wf(wf))
+    return ActionResult.success(_wf(wf), summary="Workflow retrieved.")
 
 
 @chat.function(
@@ -91,7 +91,7 @@ async def create_workflow(ctx, params: CreateWorkflowParams) -> ActionResult:
     except pc.PipedreamError as exc:
         return ActionResult.error(exc.code, exc.message)
     wf = data.get("data") if isinstance(data, dict) and isinstance(data.get("data"), dict) else data
-    return ActionResult.ok(_wf(wf))
+    return ActionResult.success(_wf(wf), summary="Workflow created.")
 
 
 @chat.function(
@@ -119,7 +119,7 @@ async def update_workflow(ctx, params: UpdateWorkflowParams) -> ActionResult:
     except pc.PipedreamError as exc:
         return ActionResult.error(exc.code, exc.message)
     wf = data.get("data") if isinstance(data, dict) and isinstance(data.get("data"), dict) else data
-    return ActionResult.ok(_wf(wf))
+    return ActionResult.success(_wf(wf), summary="Workflow updated.")
 
 
 @chat.function(
@@ -139,7 +139,7 @@ async def delete_workflow(ctx, params: WorkflowIdParams) -> ActionResult:
         await pc.request(conn, "DELETE", f"/workflows/{params.workflow_id}")
     except pc.PipedreamError as exc:
         return ActionResult.error(exc.code, exc.message)
-    return ActionResult.ok(DeleteResult(deleted=True, id=params.workflow_id))
+    return ActionResult.success(DeleteResult(deleted=True, id=params.workflow_id), summary="Workflow deleted.")
 
 
 # ------------------------------------------------------------ subscriptions --
@@ -175,7 +175,7 @@ async def list_subscriptions(ctx, params: ListSubscriptionsParams) -> ActionResu
         return ActionResult.error(exc.code, exc.message)
     items = data if isinstance(data, list) else (data.get("data") or data.get("subscriptions") or [])
     subs = [_sub(s) for s in items if isinstance(s, dict)]
-    return ActionResult.ok(SubscriptionList(subscriptions=subs, count=len(subs)))
+    return ActionResult.success(SubscriptionList(subscriptions=subs, count=len(subs)), summary="Subscriptions listed.")
 
 
 @chat.function(
@@ -203,7 +203,7 @@ async def create_subscription(ctx, params: CreateSubscriptionParams) -> ActionRe
     except pc.PipedreamError as exc:
         return ActionResult.error(exc.code, exc.message)
     sub = data.get("data") if isinstance(data, dict) and isinstance(data.get("data"), dict) else data
-    return ActionResult.ok(_sub(sub))
+    return ActionResult.success(_sub(sub), summary="Subscription created.")
 
 
 @chat.function(
@@ -223,4 +223,4 @@ async def delete_subscription(ctx, params: SubscriptionIdParams) -> ActionResult
         await pc.request(conn, "DELETE", f"/subscriptions/{params.subscription_id}")
     except pc.PipedreamError as exc:
         return ActionResult.error(exc.code, exc.message)
-    return ActionResult.ok(DeleteResult(deleted=True, id=params.subscription_id))
+    return ActionResult.success(DeleteResult(deleted=True, id=params.subscription_id), summary="Subscription deleted.")

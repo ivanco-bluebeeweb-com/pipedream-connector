@@ -53,7 +53,7 @@ async def list_connected_accounts(ctx, params: ListConnectedAccountsParams) -> A
     if not isinstance(items, list):
         items = []
     accounts = [_acct(a) for a in items if isinstance(a, dict)]
-    return ActionResult.ok(ConnectedAccountList(accounts=accounts, count=len(accounts)))
+    return ActionResult.success(ConnectedAccountList(accounts=accounts, count=len(accounts)), summary="Connected accounts listed.")
 
 
 @chat.function(
@@ -75,7 +75,7 @@ async def get_connected_account(ctx, params: ConnectedAccountIdParams) -> Action
     except pc.PipedreamError as exc:
         return ActionResult.error(exc.code, exc.message)
     acct = data.get("data") if isinstance(data, dict) and isinstance(data.get("data"), dict) else data
-    return ActionResult.ok(_acct(acct))
+    return ActionResult.success(_acct(acct), summary="Connected account retrieved.")
 
 
 @chat.function(
@@ -98,7 +98,7 @@ async def delete_connected_account(ctx, params: ConnectedAccountIdParams) -> Act
         await pc.request(conn, "DELETE", f"/connect/{pid}/accounts/{params.account_id}", connect_surface=True)
     except pc.PipedreamError as exc:
         return ActionResult.error(exc.code, exc.message)
-    return ActionResult.ok(GenericResult(ok=True, id=params.account_id, detail={"deleted": True}))
+    return ActionResult.success(GenericResult(ok=True, id=params.account_id, detail={"deleted": True}), summary="Connected account deleted.")
 
 
 @chat.function(
@@ -125,7 +125,7 @@ async def create_connect_token(ctx, params: CreateConnectTokenParams) -> ActionR
     except pc.PipedreamError as exc:
         return ActionResult.error(exc.code, exc.message)
     payload = data if isinstance(data, dict) else {}
-    return ActionResult.ok(GenericResult(
+    return ActionResult.success(GenericResult(
         ok=True,
         id=str(payload.get("token") or ""),
         detail={
@@ -133,4 +133,4 @@ async def create_connect_token(ctx, params: CreateConnectTokenParams) -> ActionR
             "expires_at": payload.get("expires_at"),
             "external_user_id": params.external_user_id,
         },
-    ))
+    ), summary="Connect token created.")

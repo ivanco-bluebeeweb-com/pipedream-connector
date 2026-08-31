@@ -43,7 +43,7 @@ async def list_sources(ctx, params: ListSourcesParams) -> ActionResult:
         return ActionResult.error(exc.code, exc.message)
     items = data if isinstance(data, list) else (data.get("data") or data.get("sources") or [])
     sources = [_src(s) for s in items if isinstance(s, dict)]
-    return ActionResult.ok(SourceList(sources=sources, count=len(sources)))
+    return ActionResult.success(SourceList(sources=sources, count=len(sources)), summary="Sources listed.")
 
 
 @chat.function(
@@ -62,7 +62,7 @@ async def get_source(ctx, params: SourceIdParams) -> ActionResult:
     except pc.PipedreamError as exc:
         return ActionResult.error(exc.code, exc.message)
     src = data.get("data") if isinstance(data, dict) and isinstance(data.get("data"), dict) else data
-    return ActionResult.ok(_src(src))
+    return ActionResult.success(_src(src), summary="Source retrieved.")
 
 
 @chat.function(
@@ -90,7 +90,7 @@ async def create_source(ctx, params: CreateSourceParams) -> ActionResult:
     except pc.PipedreamError as exc:
         return ActionResult.error(exc.code, exc.message)
     src = data.get("data") if isinstance(data, dict) and isinstance(data.get("data"), dict) else data
-    return ActionResult.ok(_src(src))
+    return ActionResult.success(_src(src), summary="Source created.")
 
 
 @chat.function(
@@ -113,7 +113,7 @@ async def update_source(ctx, params: UpdateSourceParams) -> ActionResult:
     except pc.PipedreamError as exc:
         return ActionResult.error(exc.code, exc.message)
     src = data.get("data") if isinstance(data, dict) and isinstance(data.get("data"), dict) else data
-    return ActionResult.ok(_src(src))
+    return ActionResult.success(_src(src), summary="Source updated.")
 
 
 @chat.function(
@@ -133,7 +133,7 @@ async def delete_source(ctx, params: SourceIdParams) -> ActionResult:
         await pc.request(conn, "DELETE", f"/sources/{params.source_id}")
     except pc.PipedreamError as exc:
         return ActionResult.error(exc.code, exc.message)
-    return ActionResult.ok(DeleteResult(deleted=True, id=params.source_id))
+    return ActionResult.success(DeleteResult(deleted=True, id=params.source_id), summary="Source deleted.")
 
 
 @chat.function(
@@ -163,4 +163,4 @@ async def list_source_events(ctx, params: ListSourceEventsParams) -> ActionResul
         )
         for e in items if isinstance(e, dict)
     ]
-    return ActionResult.ok(EventList(events=events, count=len(events)))
+    return ActionResult.success(EventList(events=events, count=len(events)), summary="Source events listed.")

@@ -113,14 +113,14 @@ async def connect_pipedream(ctx, params: ConnectPipedreamParams) -> ActionResult
         wf_count = len(workflows)
     elif isinstance(workflows, dict):
         wf_count = len(workflows.get("data") or workflows.get("workflows") or [])
-    return ActionResult.ok(ConnectPipedreamResult(
+    return ActionResult.success(ConnectPipedreamResult(
         connected=True,
         connection_id=record["id"],
         label=label,
         environment=record["environment"],
         project_id=record["project_id"],
         workflows_seen=wf_count,
-    ))
+    ), summary="Pipedream connected.")
 
 
 @chat.function(
@@ -141,7 +141,7 @@ async def list_connections(ctx, params: ConnectionIdParams) -> ActionResult:
         )
         for c in conns
     ]
-    return ActionResult.ok(ConnectionList(connections=records, count=len(records)))
+    return ActionResult.success(ConnectionList(connections=records, count=len(records)), summary="Connections listed.")
 
 
 @chat.function(
@@ -162,4 +162,4 @@ async def disconnect_pipedream(ctx, params: ConnectionIdParams) -> ActionResult:
     remaining = [c for c in conns if c.get("id") != conn["id"]]
     await _save_connections(ctx, remaining)
     pc.CACHE.drop(conn["id"])
-    return ActionResult.ok(GenericResult(ok=True, id=conn["id"], detail={"disconnected": conn.get("label", "")}))
+    return ActionResult.success(GenericResult(ok=True, id=conn["id"], detail={"disconnected": conn.get("label", "")}), summary="Pipedream disconnected.")

@@ -58,7 +58,7 @@ async def get_workspace_overview(ctx, params: ConnectionIdParams) -> ActionResul
     if unhealthy:
         notes.append(f"{unhealthy} connected account(s) unhealthy -- re-auth needed by those end users.")
 
-    return ActionResult.ok(OverviewReport(
+    return ActionResult.success(OverviewReport(
         connection_id=conn["id"],
         label=conn.get("label", ""),
         workflow_count=len(workflows),
@@ -67,7 +67,7 @@ async def get_workspace_overview(ctx, params: ConnectionIdParams) -> ActionResul
         connected_account_count=acct_count,
         unhealthy_accounts=unhealthy,
         notes=notes,
-    ))
+    ), summary="Workspace overview retrieved.")
 
 
 @chat.function(
@@ -102,11 +102,11 @@ async def get_unhealthy_accounts_report(ctx, params: ConnectionIdParams) -> Acti
         for a in accounts
         if isinstance(a, dict) and (a.get("dead") or a.get("healthy") is False)
     ]
-    return ActionResult.ok(GenericResult(
+    return ActionResult.success(GenericResult(
         ok=True,
         detail={
             "scanned": len(accounts),
             "unhealthy_count": len(flagged),
             "unhealthy_accounts": flagged,
         },
-    ))
+    ), summary="Unhealthy accounts report retrieved.")
