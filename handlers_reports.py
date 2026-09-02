@@ -21,16 +21,27 @@ async def get_workspace_overview(ctx, params: ConnectionIdParams) -> ActionResul
     if err:
         return err
     notes: list[str] = []
+    workflows = []
     try:
         wf_data = await pc.request(conn, "GET", "/workflows", params={"limit": 200})
+        workflows = wf_data if isinstance(wf_data, list) else (wf_data.get("data") or wf_data.get("workflows") or [])
     except pc.PipedreamError as exc:
-        return ActionResult.error(exc.code, exc.message)
-    workflows = wf_data if isinstance(wf_data, list) else (wf_data.get("data") or wf_data.get("workflows") or [])
+        if exc.code == pc.PD_NOT_FOUND or "not found" in exc.message.lower():
+            notes.append("Workflows endpoint not exposed for workspace OAuth credentials.")
+        else:
+            return ActionResult.error(exc.code, exc.message)
+
+    sources = []
     try:
         src_data = await pc.request(conn, "GET", "/sources", params={"limit": 200})
+        sources = src_data if isinstance(src_data, list) else (src_data.get("data") or src_data.get("sources") or [])
     except pc.PipedreamError as exc:
-        return ActionResult.error(exc.code, exc.message)
-    sources = src_data if isinstance(src_data, list) else (src_data.get("data") or src_data.get("sources") or [])
+        if exc.code == pc.PD_NOT_FOUND or "not found" in exc.message.lower():
+            notes.append("Sources endpoint not exposed directly; use org-scoped sources.")
+        else:
+            return ActionResult.error(exc.code, exc.message)
+
+    subscriptions = []
     try:
         sub_data = await pc.request(conn, "GET", "/subscriptions", params={"limit": 200})
         subscriptions = sub_data if isinstance(sub_data, list) else (sub_data.get("data") or sub_data.get("subscriptions") or [])
