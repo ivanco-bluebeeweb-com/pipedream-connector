@@ -86,7 +86,8 @@ async def connect_pipedream(ctx, params: ConnectPipedreamParams) -> ActionResult
             "environment": params.environment or "development",
         }
         pc.CACHE.put("probe", token)
-        workflows = await pc.request(probe_conn, "GET", "/workflows", params={"limit": 1})
+        # Probe using /apps endpoint which is always accessible to OAuth client credentials tokens
+        probe_res = await pc.request(probe_conn, "GET", "/apps", params={"limit": 1})
     except pc.PipedreamError as exc:
         pc.CACHE.drop("probe")
         return ActionResult.error(exc.code, f"Connection NOT saved: {exc.message}")
@@ -108,18 +109,13 @@ async def connect_pipedream(ctx, params: ConnectPipedreamParams) -> ActionResult
     }
     conns.append(record)
     await _save_connections(ctx, conns)
-    wf_count = 0
-    if isinstance(workflows, list):
-        wf_count = len(workflows)
-    elif isinstance(workflows, dict):
-        wf_count = len(workflows.get("data") or workflows.get("workflows") or [])
     return ActionResult.success(ConnectPipedreamResult(
         connected=True,
         connection_id=record["id"],
         label=label,
         environment=record["environment"],
         project_id=record["project_id"],
-        workflows_seen=wf_count,
+        workflows_seen=0,
     ), summary="Pipedream connected.")
 
 
