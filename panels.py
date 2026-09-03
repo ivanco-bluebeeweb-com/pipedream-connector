@@ -13,14 +13,13 @@ import handlers_connection as h
 
 def _settings_button() -> ui.UINode:
     return ui.Button(
-        "App settings", variant="secondary", size="sm", full_width=True,
-        icon="settings", on_click=ui.Call("__panel__pipedream_settings"),
+        "App settings", variant="secondary", size="sm", icon="settings", on_click=ui.Call("__panel__pipedream_settings"),
     )
 
 
 def _help_modal() -> ui.UINode:
     return ui.Modal(
-        trigger=ui.Button("How do I set this up?", variant="ghost", size="sm", full_width=True),
+        trigger=ui.Button("How do I set this up?", variant="ghost", size="sm"),
         title="Connecting Pipedream",
         children=[
             ui.Text(
@@ -79,14 +78,10 @@ def _connected_block(conns: list[dict]) -> ui.UINode:
             children.append(ui.Divider())
         children.append(_connection_row(c))
     children.append(ui.Divider())
-    children.append(ui.Button("List workflows", variant="ghost", size="sm", full_width=True,
-                              on_click=ui.Call("__tool__list_workflows")))
-    children.append(ui.Button("Workspace overview", variant="ghost", size="sm", full_width=True,
-                              on_click=ui.Call("__tool__get_workspace_overview")))
-    children.append(ui.Button("List sources", variant="ghost", size="sm", full_width=True,
-                              on_click=ui.Call("__tool__list_sources")))
-    children.append(ui.Button("List connected accounts", variant="ghost", size="sm", full_width=True,
-                              on_click=ui.Call("__tool__list_connected_accounts")))
+    children.append(ui.Button("List workflows", variant="ghost", size="sm", on_click=ui.Call("__tool__list_workflows")))
+    children.append(ui.Button("Workspace overview", variant="ghost", size="sm", on_click=ui.Call("__tool__get_workspace_overview")))
+    children.append(ui.Button("List sources", variant="ghost", size="sm", on_click=ui.Call("__tool__list_sources")))
+    children.append(ui.Button("List connected accounts", variant="ghost", size="sm", on_click=ui.Call("__tool__list_connected_accounts")))
     return ui.Stack(direction="v", gap=2, children=children)
 
 
