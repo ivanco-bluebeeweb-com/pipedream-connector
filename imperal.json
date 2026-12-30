@@ -1,6 +1,6 @@
 {
   "manifest_schema_version": 3,
-  "sdk_version": "5.13.1",
+  "sdk_version": "6.21.0",
   "app_id": "pipedream-connector",
   "version": "0.1.0",
   "name": "Pipedream",
@@ -2210,7 +2210,7 @@
   "signals": [],
   "schedules": [],
   "required_scopes": [],
-  "icon_size_bytes": 871,
+  "icon_size_bytes": 2004,
   "lifecycle": {
     "health_check": {
       "interval_sec": 60
@@ -2229,22 +2229,15 @@
   ],
   "panels": [
     {
-      "panel_id": "secrets",
-      "slot": "right",
-      "title": "Secrets",
-      "tree": {},
-      "icon": "KeyRound",
-      "refresh": "manual",
-      "center_overlay": false
-    },
-    {
       "panel_id": "pipedream_connect",
       "slot": "left",
       "title": "Pipedream",
       "tree": {},
       "icon": "",
       "refresh": "manual",
-      "center_overlay": false
+      "center_overlay": false,
+      "stale_while_revalidate": true,
+      "cache_ttl": 60
     },
     {
       "panel_id": "pipedream_settings",
@@ -2253,7 +2246,9 @@
       "tree": {},
       "icon": "",
       "refresh": "manual",
-      "center_overlay": false
+      "center_overlay": false,
+      "stale_while_revalidate": true,
+      "cache_ttl": 60
     },
     {
       "panel_id": "pipedream_secrets",
@@ -2262,7 +2257,49 @@
       "tree": {},
       "icon": "",
       "refresh": "manual",
-      "center_overlay": false
+      "center_overlay": false,
+      "stale_while_revalidate": true,
+      "cache_ttl": 60
     }
-  ]
+  ],
+  "pricing": {
+    "model": "per_action",
+    "currency": "credits",
+    "monthly_price": 0,
+    "free_tools": [
+      "connect_pipedream",
+      "list_connections",
+      "disconnect_pipedream",
+      "list_connected_accounts",
+      "get_connected_account",
+      "delete_connected_account",
+      "create_connect_token"
+    ],
+    "tool_prices": {
+      "connect_pipedream": 0,
+      "list_connections": 0,
+      "disconnect_pipedream": 0,
+      "list_workflows": 8,
+      "get_workflow": 8,
+      "create_workflow": 16,
+      "update_workflow": 16,
+      "delete_workflow": 16,
+      "list_subscriptions": 8,
+      "create_subscription": 16,
+      "delete_subscription": 16,
+      "list_sources": 8,
+      "get_source": 8,
+      "create_source": 16,
+      "update_source": 16,
+      "delete_source": 16,
+      "list_source_events": 8,
+      "list_connected_accounts": 0,
+      "get_connected_account": 0,
+      "delete_connected_account": 0,
+      "create_connect_token": 0,
+      "get_workspace_overview": 8,
+      "get_unhealthy_accounts_report": 8
+    },
+    "notes": "Standard platform scale {0, 8, 16, 20, 40}. 0 = access setup and harmless discovery. 8 = read/list/search. 16 = standard single mutation/CRUD. 20 = bulk or heavy audit operation."
+  }
 }
